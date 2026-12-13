@@ -1,4 +1,3 @@
-import { MATHEMATICAL_CONSTANTS } from './constants';
 
 export class Calculator {
   static add(a: number, b: number): number {
