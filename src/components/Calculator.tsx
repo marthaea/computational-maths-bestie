@@ -6,14 +6,32 @@ import Display from './Display';
 import Button from './Button';
 import UnitConverter from './UnitConverter';
 import StatisticsPanel from './StatisticsPanel';
+import HistoryPanel from './HistoryPanel';
+import backgroundImage from '../assets/boybg.jpg';
 import { 
   Calculator as CalcIcon, 
   RotateCcw, 
   Menu, 
   TrendingUp, 
   Shuffle,
+  History,
   Heart
 } from 'lucide-react';
+
+const HISTORY_KEY = 'calc-history';
+const HISTORY_LIMIT = 50;
+
+/** History saved on this device, so it survives a refresh. */
+const loadHistory = (): string[] => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    return Array.isArray(saved) ? saved.filter((e) => typeof e === 'string').slice(-HISTORY_LIMIT) : [];
+  } catch {
+    return [];
+  }
+};
+
+const addToHistory = (history: string[], entry: string) => [...history, entry].slice(-HISTORY_LIMIT);
 
 const Calculator: React.FC = () => {
   const [state, setState] = useState<CalculatorState>({
@@ -22,12 +40,21 @@ const Calculator: React.FC = () => {
     operation: null,
     waitingForOperand: false,
     memory: 0,
-    history: [],
+    history: loadHistory(),
     isAdvancedMode: false,
   });
 
   const [showUnitConverter, setShowUnitConverter] = useState(false);
   const [showStatistics, setShowStatistics] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+    } catch {
+      // storage full or blocked: history still works until the page closes
+    }
+  }, [state.history]);
   const [angleMode, setAngleMode] = useState<'deg' | 'rad'>('rad');
 
   const calculate = useCallback((firstOperand: number, secondOperand: number, operation: string): number => {
@@ -109,7 +136,7 @@ const Calculator: React.FC = () => {
         try {
           const result = calculate(currentValue, inputValue, prevState.operation);
           const resultStr = formatNumber(result);
-          const historyEntry = `${currentValue} ${prevState.operation} ${inputValue} = ${result}`;
+          const historyEntry = `${currentValue} ${prevState.operation} ${inputValue} = ${resultStr}`;
 
           return {
             ...prevState,
@@ -117,7 +144,7 @@ const Calculator: React.FC = () => {
             previousValue: result,
             operation: nextOperation,
             waitingForOperand: true,
-            history: [...prevState.history, historyEntry].slice(-10),
+            history: addToHistory(prevState.history, historyEntry),
           };
         } catch {
           return {
@@ -142,7 +169,7 @@ const Calculator: React.FC = () => {
         try {
           const result = calculate(prevState.previousValue, inputValue, prevState.operation);
           const resultStr = formatNumber(result);
-          const historyEntry = `${prevState.previousValue} ${prevState.operation} ${inputValue} = ${result}`;
+          const historyEntry = `${prevState.previousValue} ${prevState.operation} ${inputValue} = ${resultStr}`;
 
           return {
             ...prevState,
@@ -150,7 +177,7 @@ const Calculator: React.FC = () => {
             previousValue: null,
             operation: null,
             waitingForOperand: true,
-            history: [...prevState.history, historyEntry].slice(-10),
+            history: addToHistory(prevState.history, historyEntry),
           };
         } catch {
           return {
@@ -218,13 +245,13 @@ const Calculator: React.FC = () => {
         }
 
         const resultStr = formatNumber(result);
-        const historyEntry = `${func}(${inputValue}) = ${result}`;
+        const historyEntry = `${func}(${inputValue}) = ${resultStr}`;
 
         return {
           ...prevState,
           display: resultStr,
           waitingForOperand: true,
-          history: [...prevState.history, historyEntry].slice(-10),
+          history: addToHistory(prevState.history, historyEntry),
         };
       } catch {
         return {
@@ -291,7 +318,7 @@ const Calculator: React.FC = () => {
     <div 
       className="min-h-screen p-4 relative"
       style={{
-        backgroundImage: `url('/src/assets/boybg.jpg')`,
+        backgroundImage: `url(${backgroundImage})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -303,35 +330,46 @@ const Calculator: React.FC = () => {
       
       <div className="relative z-10 max-w-md mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl shadow-lg">
+        <div className="flex items-center justify-between gap-2 mb-6">
+          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            <div className="hidden min-[375px]:block p-2 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl shadow-lg">
               <CalcIcon className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white tracking-tight">Computational</h1>
-              <h2 className="text-lg font-medium text-orange-300 -mt-1">Math Bestie</h2>
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Computational</h1>
+              <h2 className="text-base sm:text-lg font-medium text-orange-300 -mt-1">Math Bestie</h2>
             </div>
           </div>
-          <div className="flex space-x-2">
+          <div className="flex gap-1.5 sm:gap-2">
+            <Button
+              onClick={() => setShowHistory(true)}
+              variant="function"
+              className="!h-9 !px-2.5 sm:!h-10 sm:!px-3 bg-gray-800/80 backdrop-blur-sm border border-gray-600/50"
+              ariaLabel="History"
+            >
+              <History className="w-4 h-4" />
+            </Button>
             <Button
               onClick={() => setShowUnitConverter(true)}
               variant="function"
-              className="!h-10 !px-3 bg-gray-800/80 backdrop-blur-sm border border-gray-600/50"
+              className="!h-9 !px-2.5 sm:!h-10 sm:!px-3 bg-gray-800/80 backdrop-blur-sm border border-gray-600/50"
+              ariaLabel="Unit converter"
             >
               <Shuffle className="w-4 h-4" />
             </Button>
             <Button
               onClick={() => setShowStatistics(true)}
               variant="function"
-              className="!h-10 !px-3 bg-gray-800/80 backdrop-blur-sm border border-gray-600/50"
+              className="!h-9 !px-2.5 sm:!h-10 sm:!px-3 bg-gray-800/80 backdrop-blur-sm border border-gray-600/50"
+              ariaLabel="Statistics"
             >
               <TrendingUp className="w-4 h-4" />
             </Button>
             <Button
               onClick={() => setState(prev => ({ ...prev, isAdvancedMode: !prev.isAdvancedMode }))}
               variant="special"
-              className="!h-10 !px-3 bg-purple-600/80 backdrop-blur-sm border border-purple-500/50"
+              className="!h-9 !px-2.5 sm:!h-10 sm:!px-3 bg-purple-600/80 backdrop-blur-sm border border-purple-500/50"
+              ariaLabel={state.isAdvancedMode ? 'Standard mode' : 'Advanced mode'}
             >
               <Menu className="w-4 h-4" />
             </Button>
@@ -511,6 +549,16 @@ const Calculator: React.FC = () => {
       <StatisticsPanel
         isOpen={showStatistics}
         onClose={() => setShowStatistics(false)}
+      />
+      <HistoryPanel
+        isOpen={showHistory}
+        history={state.history}
+        onUse={(value) => {
+          setState((prev) => ({ ...prev, display: value, waitingForOperand: true }));
+          setShowHistory(false);
+        }}
+        onClear={() => setState((prev) => ({ ...prev, history: [] }))}
+        onClose={() => setShowHistory(false)}
       />
     </div>
   );

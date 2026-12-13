@@ -7,6 +7,8 @@ interface ButtonProps {
   className?: string;
   disabled?: boolean;
   size?: 'normal' | 'wide' | 'tall';
+  /** Name read by screen readers and shown on hover, for buttons that show only an icon. */
+  ariaLabel?: string;
 }
 
 const Button: React.FC<ButtonProps> = ({ 
@@ -15,7 +17,8 @@ const Button: React.FC<ButtonProps> = ({
   variant = 'number',
   className = '',
   disabled = false,
-  size = 'normal'
+  size = 'normal',
+  ariaLabel
 }) => {
   const baseClasses = "h-12 rounded-xl font-semibold transition-all duration-200 transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed backdrop-blur-sm border";
   
@@ -37,6 +40,8 @@ const Button: React.FC<ButtonProps> = ({
     <button
       onClick={onClick}
       disabled={disabled}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       className={`
         ${baseClasses}
         ${variantClasses[variant]}
