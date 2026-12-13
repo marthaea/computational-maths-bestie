@@ -119,7 +119,7 @@ const Calculator: React.FC = () => {
             waitingForOperand: true,
             history: [...prevState.history, historyEntry].slice(-10),
           };
-        } catch (error) {
+        } catch {
           return {
             ...prevState,
             display: 'Error',
@@ -152,7 +152,7 @@ const Calculator: React.FC = () => {
             waitingForOperand: true,
             history: [...prevState.history, historyEntry].slice(-10),
           };
-        } catch (error) {
+        } catch {
           return {
             ...prevState,
             display: 'Error',
@@ -226,7 +226,7 @@ const Calculator: React.FC = () => {
           waitingForOperand: true,
           history: [...prevState.history, historyEntry].slice(-10),
         };
-      } catch (error) {
+      } catch {
         return {
           ...prevState,
           display: 'Error',
